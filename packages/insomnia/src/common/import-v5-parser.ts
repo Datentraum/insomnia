@@ -478,6 +478,7 @@ export const CollectionSchema = z.object({
     })
     .optional(),
   authentication: workspace.collectionWorkspaceSchema.shape.authentication,
+  portForward: workspace.collectionWorkspaceSchema.shape.portForward,
 });
 
 export const ApiSpecSchema = z.object({
@@ -499,6 +500,7 @@ export const ApiSpecSchema = z.object({
     })
     .optional(),
   authentication: workspace.collectionWorkspaceSchema.shape.authentication,
+  portForward: workspace.collectionWorkspaceSchema.shape.portForward,
 });
 
 export const MockServerSchema = z.object({

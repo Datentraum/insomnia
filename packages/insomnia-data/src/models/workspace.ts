@@ -2,7 +2,7 @@ import { strings } from 'insomnia-data/common';
 import { z } from 'zod/v4';
 
 import { type BaseModel, createModelSchema } from './base-types';
-import { AuthenticationSchema, HeadersSchema } from './request';
+import { AuthenticationSchema, HeadersSchema, PortForwardSchema } from './request';
 import { replaceIdsInFields } from './utils/replace-ids-in-fields';
 
 export const name = 'Workspace';
@@ -24,11 +24,12 @@ export const WorkspaceScopeKeys = {
 } as const;
 
 export const collectionWorkspaceSchema = z.object({
-  // collection-level auth, headers and scripts, inherited by every request in the workspace
+  // collection-level auth, port forward, headers and scripts, inherited by every request in the workspace
   headers: HeadersSchema.optional(),
   preRequestScript: z.string().optional(),
   afterResponseScript: z.string().optional(),
   authentication: AuthenticationSchema.optional(),
+  portForward: PortForwardSchema.optional(),
 });
 export const baseWorkspaceSchema = z
   .object({
@@ -66,6 +67,7 @@ export const optionalKeys: (keyof BaseWorkspace)[] = [
   'preRequestScript',
   'afterResponseScript',
   'authentication',
+  'portForward',
 ];
 
 export const init = (): BaseWorkspace => ({

@@ -39,6 +39,7 @@ import { registerElectronStorageHandlers } from './main/ipc/electron-storage';
 import { FieldEncryptionIpcHandler } from './main/ipc/field-encryption';
 import { registergRPCHandlers } from './main/ipc/grpc';
 import { registerKonnectOAuthHandlers } from './main/ipc/konnect-oauth';
+import { registerKubernetesHandlers } from './main/ipc/kubernetes';
 import { registerMainHandlers } from './main/ipc/main';
 import { registerSecretStorageHandlers } from './main/ipc/secret-storage';
 import log, { initializeLogging } from './main/log';
@@ -114,6 +115,7 @@ app.on('ready', async () => {
   registerMcpHandlers();
   registerSecretStorageHandlers();
   registerKonnectOAuthHandlers();
+  registerKubernetesHandlers();
   registerElectronStorageHandlers();
   registerAllIpcHandlers([new SyncIpcHandler(), new GitIpcHandler(), new FieldEncryptionIpcHandler()]);
 

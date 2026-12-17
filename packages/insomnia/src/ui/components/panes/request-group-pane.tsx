@@ -15,6 +15,7 @@ import { useGitVCSVersion } from '../../hooks/use-vcs-version';
 import { AuthWrapper } from '../editors/auth/auth-wrapper';
 import { EnvironmentEditor, type EnvironmentEditorHandle } from '../editors/environment-editor';
 import { EnvironmentKVEditor } from '../editors/environment-key-value-editor/key-value-editor';
+import { isPortForwardActive, PortForwardEditor } from '../editors/port-forward-editor';
 import { RequestHeadersEditor } from '../editors/request-headers-editor';
 import { countHeaders } from '../editors/request-headers-pairs';
 import { RequestScriptEditor } from '../editors/request-script-editor';
@@ -41,7 +42,7 @@ export const RequestGroupPane: FC = () => {
   // (used by the variable live preview "Open" action to land on the folder's env editor).
   // Unknown values (stale/renamed deep links) fall back to the default tab instead of
   // leaving the controlled Tabs without a selection.
-  const FOLDER_TAB_IDS = ['auth', 'headers', 'scripts', 'environment', 'docs'];
+  const FOLDER_TAB_IDS = ['auth', 'port-forward', 'headers', 'scripts', 'environment', 'docs'];
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
   const isValidRequestedTab = requestedTab !== null && FOLDER_TAB_IDS.includes(requestedTab);
@@ -119,6 +120,17 @@ export const RequestGroupPane: FC = () => {
           </Tab>
           <Tab
             className="flex h-full shrink-0 cursor-pointer items-center justify-between gap-2 px-3 py-1 text-(--hl) outline-hidden transition-colors duration-300 select-none hover:bg-(--hl-sm) hover:text-(--color-font) focus:bg-(--hl-sm) aria-selected:bg-(--hl-xs) aria-selected:text-(--color-font) aria-selected:hover:bg-(--hl-sm) aria-selected:focus:bg-(--hl-sm)"
+            id="port-forward"
+          >
+            <span className="whitespace-nowrap">Port Forward</span>
+            {isPortForwardActive(activeRequestGroup.portForward) && (
+              <span className="flex h-6 min-w-6 items-center justify-center rounded-lg border border-solid border-(--hl) p-1 text-xs">
+                <span className="h-2 w-2 rounded-full bg-green-500" />
+              </span>
+            )}
+          </Tab>
+          <Tab
+            className="flex h-full shrink-0 cursor-pointer items-center justify-between gap-2 px-3 py-1 text-(--hl) outline-hidden transition-colors duration-300 select-none hover:bg-(--hl-sm) hover:text-(--color-font) focus:bg-(--hl-sm) aria-selected:bg-(--hl-xs) aria-selected:text-(--color-font) aria-selected:hover:bg-(--hl-sm) aria-selected:focus:bg-(--hl-sm)"
             id="headers"
           >
             <span>Headers</span>
@@ -155,6 +167,14 @@ export const RequestGroupPane: FC = () => {
         <TabPanel className="flex w-full flex-1 flex-col overflow-hidden" id="auth">
           <ErrorBoundary key={uniqueKey} errorClassName="font-error pad text-center">
             <AuthWrapper authentication={activeRequestGroup.authentication} />
+          </ErrorBoundary>
+        </TabPanel>
+        <TabPanel className="flex w-full flex-1 flex-col overflow-hidden" id="port-forward">
+          <ErrorBoundary key={activeRequestGroup._id} errorClassName="font-error pad text-center">
+            <PortForwardEditor
+              portForward={activeRequestGroup.portForward}
+              onChange={portForward => patchRequestGroup(activeRequestGroup._id, { portForward })}
+            />
           </ErrorBoundary>
         </TabPanel>
         <TabPanel className="w-full flex-1 overflow-y-auto" id="headers">

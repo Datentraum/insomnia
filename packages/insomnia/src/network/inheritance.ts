@@ -1,4 +1,5 @@
 import type {
+  PortForward,
   Request,
   RequestAuthentication,
   RequestGroup,
@@ -45,6 +46,23 @@ export const getOrInheritAuthentication = ({
   // if no auth is specified on request or folders, default to none
   return { type: 'none' };
 };
+// An empty or missing config means "inherit"; `none` is a config too and stops the lookup
+const hasPortForward = (portForward?: PortForward) => Boolean(portForward && 'type' in portForward);
+
+export const getOrInheritPortForward = ({
+  request,
+  // requestGroups is supposed to be of order leaf to root
+  requestGroups,
+  workspace = {},
+}: {
+  request: Pick<Request, 'portForward'>;
+  requestGroups: Pick<RequestGroup, 'portForward'>[];
+  workspace?: Pick<Workspace, 'portForward'>;
+}): PortForward =>
+  [request, ...requestGroups, workspace].find(({ portForward }) => hasPortForward(portForward))?.portForward ?? {
+    type: 'none',
+  };
+
 export function getOrInheritHeaders({
   request,
   requestGroups,

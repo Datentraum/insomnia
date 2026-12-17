@@ -5,6 +5,7 @@ import { twMerge } from 'tailwind-merge';
 import { getAuthObjectOrNull } from '~/network/authentication';
 import { useWorkspaceLoaderData } from '~/routes/organization.$organizationId.project.$projectId.workspace.$workspaceId';
 import { AuthWrapper } from '~/ui/components/editors/auth/auth-wrapper';
+import { isPortForwardActive, PortForwardEditor } from '~/ui/components/editors/port-forward-editor';
 import { RequestHeadersEditor } from '~/ui/components/editors/request-headers-editor';
 import { countHeaders } from '~/ui/components/editors/request-headers-pairs';
 import { RequestScriptEditor } from '~/ui/components/editors/request-script-editor';
@@ -110,6 +111,10 @@ export const CollectionTab = ({
           <span>Auth</span>
           {!authIsNone && <TabActiveDot />}
         </Tab>
+        <Tab className={tabClassName} id="port-forward">
+          <span className="whitespace-nowrap">Port Forward</span>
+          {isPortForwardActive(activeWorkspace.portForward) && <TabActiveDot />}
+        </Tab>
         <Tab className={tabClassName} id="headers">
           <span>Headers</span>
           {headersCount > 0 && (
@@ -135,6 +140,15 @@ export const CollectionTab = ({
       <TabPanel className="flex w-full flex-1 flex-col overflow-hidden" id="auth">
         <ErrorBoundary key={uniqueKey} errorClassName="font-error pad text-center">
           <AuthWrapper authentication={activeWorkspace.authentication} />
+        </ErrorBoundary>
+      </TabPanel>
+      <TabPanel className="flex w-full flex-1 flex-col overflow-hidden" id="port-forward">
+        <ErrorBoundary key={activeWorkspace._id} errorClassName="font-error pad text-center">
+          <PortForwardEditor
+            hideInherit
+            portForward={activeWorkspace.portForward}
+            onChange={portForward => patchWorkspace(activeWorkspace._id, { portForward })}
+          />
         </ErrorBoundary>
       </TabPanel>
       <TabPanel className="w-full flex-1 overflow-y-auto" id="headers">

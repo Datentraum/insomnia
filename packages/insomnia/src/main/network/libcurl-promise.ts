@@ -18,7 +18,7 @@ import {
 } from '@getinsomnia/node-libcurl';
 import { isValid } from 'date-fns';
 import electron from 'electron';
-import type { ClientCertificate, RequestHeader, ResponseHeader, ResponseTimelineEntry } from 'insomnia-data';
+import type { ClientCertificate, PortForward, RequestHeader, ResponseHeader, ResponseTimelineEntry } from 'insomnia-data';
 import { setDefaultProtocol } from 'insomnia-data/common';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -29,6 +29,7 @@ import { type AuthTypes, CONTENT_TYPE_FORM_DATA, CONTENT_TYPE_FORM_URLENCODED } 
 import { cannotAccessPathError, describeByteSize, hasAuthHeader } from '../../common/misc';
 import { parseHeaderStrings } from '../../network/parse-header-strings';
 import { assertPathAllowed, insecureReadFile, isPathAllowed } from '../secure-read-file';
+import { buildConnectTo, describePortForward, ensurePortForward, isKubernetesPortForward } from './kubernetes';
 import { buildMultipart } from './multipart';
 export interface CurlRequestOptions {
   requestId: string; // for cancellation
@@ -54,6 +55,7 @@ interface RequestUsedHere {
   cookieJar: any;
   cookies: { name: string; value: string }[];
   suppressUserAgent: boolean;
+  portForward?: PortForward;
 }
 interface SettingsUsedHere {
   preferredHttpVersion: string;
@@ -125,6 +127,11 @@ export const curlRequest = (options: CurlRequestOptions) =>
       invariant(!finalUrl.startsWith('file://'), 'Local file URIs are not supported');
       const caCert = caCertficatePath && (await insecureReadFile(caCertficatePath));
 
+      // Opening a port forward can take seconds, during which there is no curl handle to close yet
+      let isCancelled = false;
+      cancelCurlRequestHandlers[requestId] = () => {
+        isCancelled = true;
+      };
       const { curl, debugTimeline } = await createConfiguredCurlInstance({
         req: { ...req, url: finalUrl },
         settings,
@@ -133,6 +140,10 @@ export const curlRequest = (options: CurlRequestOptions) =>
         socketPath,
         noDecompress,
       });
+      if (isCancelled) {
+        curl.close();
+        throw new Error('Request aborted');
+      }
       const { method, body } = req;
       // Only set CURLOPT_CUSTOMREQUEST if not HEAD or GET.
       // See https://curl.haxx.se/libcurl/c/CURLOPT_CUSTOMREQUEST.html
@@ -278,6 +289,7 @@ export const curlRequest = (options: CurlRequestOptions) =>
       curl.perform();
     } catch (error) {
       console.error(error);
+      delete cancelCurlRequestHandlers[options.requestId];
       const patch = {
         statusMessage: 'Error',
         error: error.toString() || 'Something went wrong performing curl',
@@ -357,6 +369,8 @@ export const createConfiguredCurlInstance = async ({
   noDecompress?: boolean;
 }) => {
   const debugTimeline: ResponseTimelineEntry[] = [];
+  const portForward = !socketPath && isKubernetesPortForward(req.portForward) ? req.portForward : null;
+  const forwardedPort = portForward && (await ensurePortForward(portForward));
   const curl = new Curl();
   const finalUrl = req.url;
   curl.setOpt(Curl.option.URL, finalUrl);
@@ -448,6 +462,17 @@ export const createConfiguredCurlInstance = async ({
     if (noProxy) {
       curl.setOpt(Curl.option.NOPROXY, noProxy);
     }
+  }
+  if (portForward && forwardedPort) {
+    // Only the connection is rerouted, so the Host header and TLS server name still come from the URL
+    curl.setOpt(Curl.option.CONNECT_TO, [buildConnectTo(finalUrl, forwardedPort)]);
+    // A proxy could not reach this machine's loopback address
+    curl.setOpt(Curl.option.PROXY, '');
+    debugTimeline.push({
+      value: `Using Kubernetes port forward: ${describePortForward(portForward)} via 127.0.0.1:${forwardedPort}`,
+      name: 'Text',
+      timestamp: Date.now(),
+    });
   }
   const { timeout } = settings;
   if (timeout <= 0) {

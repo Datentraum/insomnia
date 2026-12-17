@@ -2,7 +2,7 @@ import { z } from 'zod/v4';
 
 import { type BaseModel, createModelSchema } from './base-types';
 import { EnvironmentKvPairDataSchema, environmentTypeSchema } from './environment';
-import { AuthenticationSchema, HeadersSchema } from './request';
+import { AuthenticationSchema, HeadersSchema, PortForwardSchema } from './request';
 import { replaceIdsInFields } from './utils/replace-ids-in-fields';
 
 export const name = 'Folder';
@@ -20,11 +20,13 @@ export const optionalKeys: (keyof BaseRequestGroup)[] = [
   'environmentType',
   'konnectRouteId',
   'environmentPropertyOrder',
+  'portForward',
 ];
 export const baseRequestGroupSchema = z.object({
   name: z.string().optional().default(''),
   description: z.string().optional().default(''),
   authentication: AuthenticationSchema.optional(),
+  portForward: PortForwardSchema.optional(),
   environment: z.record(z.string(), z.any()).optional().default({}),
   environmentPropertyOrder: z.record(z.string(), z.any()).nullable().optional(),
   headers: HeadersSchema.optional(),

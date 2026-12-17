@@ -246,6 +246,28 @@ export const AuthenticationSchema = z.union([
   z.object({}),
 ]);
 
+/**
+ * Routes a request through `kubectl port-forward`. Like authentication, an empty object means
+ * "inherit from the parent folder or collection" and `none` stops the inheritance.
+ */
+export const KubernetesPortForwardSchema = z.object({
+  type: z.literal('kubernetes'),
+  // Empty means kubectl's default: $KUBECONFIG, or ~/.kube/config
+  kubeConfigPath: z.string().optional(),
+  context: z.string().optional(),
+  namespace: z.string().optional(),
+  resourceType: z.enum(['service', 'pod']).optional(),
+  resourceName: z.string().optional(),
+  port: z.number().optional(),
+});
+export type KubernetesPortForward = z.infer<typeof KubernetesPortForwardSchema>;
+
+export const PortForwardSchema = z.union([
+  z.discriminatedUnion('type', [KubernetesPortForwardSchema, z.object({ type: z.literal('none') })]),
+  z.object({}),
+]);
+export type PortForward = z.infer<typeof PortForwardSchema>;
+
 export const requestHeaderSchema = z.object({
   name: z.string(),
   id: z.string().optional(),
@@ -376,6 +398,7 @@ export const baseRequestSchema = z.object({
   parameters: RequestParametersSchema.optional().default([]),
   headers: HeadersSchema.optional().default([]),
   authentication: AuthenticationSchema.optional().default({}),
+  portForward: PortForwardSchema.optional(),
   preRequestScript: z.string().optional(),
   afterResponseScript: z.string().optional(),
   metaSortKey: z.number(),
@@ -426,6 +449,7 @@ export const optionalKeys: (keyof BaseRequest)[] = [
   'konnectRouteKey',
   'konnectManagedHeaderNames',
   'disableUserAgentHeader',
+  'portForward',
 ];
 
 export function init(): BaseRequest & Pick<BaseModel, 'isPrivate'> {

@@ -101,6 +101,7 @@ import type { electronStorageBridgeAPI } from './electron-storage';
 import extractPostmanDataDumpHandler from './extract-postman-data-dump';
 import type { gRPCBridgeAPI } from './grpc';
 import type { konnectOAuthBridgeAPI } from './konnect-oauth';
+import type { kubernetesBridgeAPI } from './kubernetes';
 import { resolveUserDataFolder } from './path-guard';
 import type { secretStorageBridgeAPI } from './secret-storage';
 import { registerTemplatingDbAuthIpcHandler } from './templating-db-auth';
@@ -287,6 +288,7 @@ export interface RendererToMainBridgeAPI {
   llm: LLMConfigServiceAPI;
   secretStorage: secretStorageBridgeAPI;
   konnectOAuth: konnectOAuthBridgeAPI;
+  kubernetes: kubernetesBridgeAPI;
   electronStorage: electronStorageBridgeAPI;
   trackAnalyticsEvent: (options: { event: string; properties?: Record<string, unknown> }) => void;
   trackPageView: (options: { name: string }) => void;

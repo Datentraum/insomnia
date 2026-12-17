@@ -1,0 +1,33 @@
+type: collection.insomnia.rest/5.0
+schema_version: "5.1"
+name: Port forward
+meta:
+  id: wrk_7d0f2c1b9a4e4f0c8a51c6b1d2e3f401
+  created: 1736279960080
+  modified: 1736279960080
+portForward:
+  type: kubernetes
+  context: dev
+  namespace: shop
+  resourceType: service
+  resourceName: orders
+  port: 8080
+collection:
+  - url: http://orders.invalid/echo
+    name: inherits from collection
+    meta:
+      id: req_7d0f2c1b9a4e4f0c8a51c6b1d2e3f402
+      created: 1636141014552
+      modified: 1636707449231
+      sortKey: -2
+    method: GET
+  - url: http://orders.invalid/echo
+    name: connects directly
+    meta:
+      id: req_7d0f2c1b9a4e4f0c8a51c6b1d2e3f403
+      created: 1636141014553
+      modified: 1636707449231
+      sortKey: -1
+    method: GET
+    portForward:
+      type: none

@@ -24,6 +24,7 @@ import type { CookiesBridgeAPI } from './main/ipc/cookies';
 import type { electronStorageBridgeAPI } from './main/ipc/electron-storage';
 import type { gRPCBridgeAPI } from './main/ipc/grpc';
 import type { konnectOAuthBridgeAPI } from './main/ipc/konnect-oauth';
+import type { kubernetesBridgeAPI } from './main/ipc/kubernetes';
 import type { secretStorageBridgeAPI } from './main/ipc/secret-storage';
 import type { AIFeatureNames } from './main/llm-config-service';
 import type { CurlBridgeAPI } from './main/network/curl';
@@ -143,6 +144,15 @@ const konnectOAuth: konnectOAuthBridgeAPI = {
   getAccessToken: organizationId => invokeWithNormalizedError('konnectOAuth.getAccessToken', organizationId),
   getTokenStatus: organizationId => invokeWithNormalizedError('konnectOAuth.getTokenStatus', organizationId),
   logout: organizationId => invokeWithNormalizedError('konnectOAuth.logout', organizationId),
+};
+
+const kubernetes: kubernetesBridgeAPI = {
+  selectKubeConfig: () => invokeWithNormalizedError('kubernetes.selectKubeConfig'),
+  getContexts: target => invokeWithNormalizedError('kubernetes.getContexts', target),
+  getNamespaces: target => invokeWithNormalizedError('kubernetes.getNamespaces', target),
+  getResources: target => invokeWithNormalizedError('kubernetes.getResources', target),
+  getForwardedPort: target => invokeWithNormalizedError('kubernetes.getForwardedPort', target),
+  stopPortForward: target => invokeWithNormalizedError('kubernetes.stopPortForward', target),
 };
 
 const secretStorage: secretStorageBridgeAPI = {
@@ -301,6 +311,7 @@ const main: Window['main'] = {
   curl,
   secretStorage,
   konnectOAuth,
+  kubernetes,
   electronStorage,
   trackAnalyticsEvent: options => ipcRenderer.send('trackAnalyticsEvent', options),
   trackPageView: options => ipcRenderer.send('trackPageView', options),

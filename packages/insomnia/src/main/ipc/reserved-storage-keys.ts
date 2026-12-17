@@ -1,14 +1,16 @@
 import { getElectronStorage } from '../electron-storage';
 import { LOCAL_ENCRYPTION_KEY_STORAGE_KEY } from '../local-encryption-key';
+import { APPROVED_KUBE_CONFIGS_STORAGE_KEY } from '../network/kubernetes';
 
 /**
  * Keys of the main process's `ElectronStorage` that the renderer must never read, write or delete through the generic
- * storage IPC handlers. The local encryption key is the only one: a renderer that could delete or overwrite its file would
+ * storage IPC handlers. One is the local encryption key: a renderer that could delete or overwrite its file would
  * make the next launch create a new key, which orphans every encrypted field on disk, or plant a key of its own choosing.
+ * The other is the list of kube configs the user approved, because a kube config can run arbitrary commands.
  * Every key that starts with a reserved name is reserved too, which covers the copies that are set aside when the user
  * starts over with a new key (`<name>.bak-<time>`).
  */
-const RESERVED_STORAGE_KEYS = [LOCAL_ENCRYPTION_KEY_STORAGE_KEY];
+const RESERVED_STORAGE_KEYS = [LOCAL_ENCRYPTION_KEY_STORAGE_KEY, APPROVED_KUBE_CONFIGS_STORAGE_KEY];
 
 // The names a file system treats as the same file as `reservedKey` without it being the same string: the case on a
 // case-insensitive file system (with Unicode case folding), trailing dots and spaces on Windows, and a Windows alternate

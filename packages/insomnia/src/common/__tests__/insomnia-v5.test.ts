@@ -877,6 +877,25 @@ collection:
       ).toEqual([undefined, true]);
     });
 
+    it('roundtrips port forwards of the collection, folders and requests', async () => {
+      const forward = { type: 'kubernetes' as const, context: 'dev', namespace: 'shop', resourceName: 'orders', port: 80 };
+      await services.environment.getOrCreateForParentId('wrk_test');
+      await services.cookieJar.getOrCreateForParentId('wrk_test');
+      const workspace = await services.workspace.getById('wrk_test');
+      await services.workspace.update(workspace!, { portForward: forward });
+      await services.requestGroup.create({ _id: 'fld_pf', parentId: 'wrk_test', portForward: { type: 'none' } });
+      await services.request.create({ _id: 'req_pf', parentId: 'fld_pf', portForward: { ...forward, port: 81 } });
+      await services.request.create({ _id: 'req_inherit', parentId: 'fld_pf', portForward: {} });
+
+      const exported = await getInsomniaV5DataExport({ workspaceId: 'wrk_test', includePrivateEnvironments: false });
+      const imported = new Map(importInsomniaV5Data(exported).map(resource => [resource._id, resource]));
+
+      expect(imported.get('wrk_test')).toMatchObject({ portForward: forward });
+      expect(imported.get('fld_pf')).toMatchObject({ portForward: { type: 'none' } });
+      expect(imported.get('req_pf')).toMatchObject({ portForward: { ...forward, port: 81 } });
+      expect((imported.get('req_inherit') as Request).portForward).toBeUndefined();
+    });
+
     it('handles design workspace correctly', async () => {
       const workspace = await services.workspace.create({
         _id: 'wrk_design_test',

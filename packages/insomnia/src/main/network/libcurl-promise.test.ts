@@ -4,8 +4,9 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { Curl } from '@getinsomnia/node-libcurl';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import * as kubernetes from './kubernetes';
 import { createConfiguredCurlInstance, parseRequestBodyPath } from './libcurl-promise';
 
 const baseReq = (overrides: Record<string, unknown> = {}) => ({
@@ -39,6 +40,22 @@ const baseSettings = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe('createConfiguredCurlInstance', () => {
+  it('connects through the port forward and skips the proxy', async () => {
+    const ensurePortForward = vi.spyOn(kubernetes, 'ensurePortForward').mockResolvedValue(5000);
+    const portForward = { type: 'kubernetes', context: 'dev', namespace: 'shop', resourceName: 'orders', port: 8443 };
+    const options = { settings: baseSettings(), caCert: null, certificates: [] };
+
+    const { curl } = await createConfiguredCurlInstance({ ...options, req: baseReq({ portForward }) });
+    expect(curl._options[Curl.option.CONNECT_TO]).toEqual(['api.example.com:443:127.0.0.1:5000']);
+    expect(curl._options[Curl.option.PROXY]).toBe('');
+
+    ensurePortForward.mockClear();
+    const direct = await createConfiguredCurlInstance({ ...options, req: baseReq({ portForward: { type: 'none' } }) });
+    expect(direct.curl._options[Curl.option.CONNECT_TO]).toBeUndefined();
+    expect(ensurePortForward).not.toHaveBeenCalled();
+    ensurePortForward.mockRestore();
+  });
+
   it('picks the manual proxy matching req.url\'s protocol', async () => {
     const { curl } = await createConfiguredCurlInstance({
       req: baseReq(),

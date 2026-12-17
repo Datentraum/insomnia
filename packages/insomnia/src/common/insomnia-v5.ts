@@ -453,7 +453,7 @@ export function insomniaSchemaTypeToScope(type: InsomniaFile['type']): Workspace
 
 function getCollectionOrSpecProperties(
   file: InsomniaFile,
-): Pick<Workspace, 'headers' | 'preRequestScript' | 'afterResponseScript' | 'authentication'> {
+): Pick<Workspace, 'headers' | 'preRequestScript' | 'afterResponseScript' | 'authentication' | 'portForward'> {
   if (file.type !== 'collection.insomnia.rest/5.0' && file.type !== 'spec.insomnia.rest/5.0') {
     return {};
   }
@@ -462,6 +462,7 @@ function getCollectionOrSpecProperties(
     preRequestScript: file.scripts?.preRequest || '',
     afterResponseScript: file.scripts?.afterResponse || '',
     authentication: file.authentication || {},
+    portForward: file.portForward,
   };
 }
 
@@ -750,6 +751,7 @@ function getCollection(
             preRequestScript: item.scripts?.preRequest || '',
             afterResponseScript: item.scripts?.afterResponse || '',
             authentication: item.authentication || {},
+            portForward: item.portForward,
             environment: (item.environment as Record<string, any>) || {},
             // 🚧 WARNING 🚧 If we set the order to an empty object instead of undefined it will remove the environment from the folder due to filtering logic (related to json-order)
             environmentPropertyOrder: (item.environmentPropertyOrder as Record<string, any>) || undefined,
@@ -783,6 +785,7 @@ function getCollection(
             parameters: mapParameters(item.parameters),
             headers: mapHeaders(item.headers),
             authentication: item.authentication || {},
+            portForward: item.portForward,
             preRequestScript: item.scripts?.preRequest || '',
             settingDisableRenderRequestBody: !item.settings.renderRequestBody,
             settingEncodeUrl: item.settings.encodeUrl,
@@ -1274,6 +1277,7 @@ export async function getInsomniaV5DataExport({
               parameters: mapParameters(resource.parameters),
               headers: mapHeaders(resource.headers),
               authentication: resource.authentication,
+              portForward: resource.portForward,
               scripts: getScriptFromResources(resource),
               settings: {
                 renderRequestBody: !resource.settingDisableRenderRequestBody,
@@ -1297,6 +1301,7 @@ export async function getInsomniaV5DataExport({
               children: getCollectionFromResources(resources, resource._id, examplesByParentId), // Recursively build children
               scripts: getScriptFromResources(resource),
               authentication: resource.authentication,
+              portForward: resource.portForward,
               environment: resource.environment,
               environmentPropertyOrder: resource.environmentPropertyOrder,
               confidentialKeys: getConfidentialKeys(resource.environmentType, resource.kvPairData),
@@ -1590,6 +1595,7 @@ export async function getInsomniaV5DataExport({
         meta: mapWorkspaceMeta(workspace),
         headers: mapHeaders(workspace.headers),
         authentication: workspace.authentication,
+        portForward: workspace.portForward,
         scripts: getScriptFromResources(workspace),
         collection: getCollectionFromResources(
           exportableResources.filter(
@@ -1627,6 +1633,7 @@ export async function getInsomniaV5DataExport({
         meta: mapWorkspaceMeta(workspace),
         headers: mapHeaders(workspace.headers),
         authentication: workspace.authentication,
+        portForward: workspace.portForward,
         scripts: getScriptFromResources(workspace),
         collection: getCollectionFromResources(
           exportableResources.filter(

@@ -39,7 +39,12 @@ import type {
 } from '~/common/templating/types';
 import * as templatingUtils from '~/common/templating/utils';
 
-import { getOrInheritAuthentication, getOrInheritHeaders, shouldSuppressUserAgent } from '../network/inheritance';
+import {
+  getOrInheritAuthentication,
+  getOrInheritHeaders,
+  getOrInheritPortForward,
+  shouldSuppressUserAgent,
+} from '../network/inheritance';
 import { getRuntime } from '../runtimes';
 import { CONTENT_TYPE_GRAPHQL, JSON_ORDER_SEPARATOR } from './constants';
 import { database as db } from './database';
@@ -890,6 +895,7 @@ export async function getRenderedRequestAndContext({
   const suppressUserAgent = shouldSuppressUserAgent({ request, requestGroups, workspace });
   request.headers = getOrInheritHeaders({ request, requestGroups, workspace });
   request.authentication = getOrInheritAuthentication({ request, requestGroups, workspace });
+  request.portForward = getOrInheritPortForward({ request, requestGroups, workspace });
   // Only manually-authored cookies may contain live template syntax. Server-set cookie values
   // are excluded from rendering here too, not just in the Cookie Jar UI, so that a template
   // placed in a cookie by a response is never re-evaluated on a later request.
@@ -964,6 +970,7 @@ export async function getRenderedRequestAndContext({
       isPrivate: false,
       _id: renderedRequest._id,
       authentication: renderedRequest.authentication,
+      portForward: renderedRequest.portForward,
       pathParameters: renderedRequest.pathParameters,
       body: renderedRequest.body,
       created: renderedRequest.created,

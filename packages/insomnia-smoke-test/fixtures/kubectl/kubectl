@@ -1,0 +1,36 @@
+#!/usr/bin/env node
+// Stands in for kubectl: answers the listing commands and forwards "services" to the local echo server.
+const net = require('node:net');
+
+const ECHO_SERVER_PORT = 4010;
+const args = process.argv.slice(2);
+const getFlag = name => args.find(arg => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
+
+if (args[0] === 'config') {
+  console.log(
+    JSON.stringify({
+      'current-context': 'dev',
+      contexts: [
+        { name: 'dev', context: { namespace: 'shop' } },
+        { name: 'prod', context: {} },
+      ],
+    }),
+  );
+} else if (args[0] === 'get' && args[1] === 'namespaces') {
+  console.log('default\nshop');
+} else if (args[0] === 'get' && args[1] === 'services') {
+  console.log(getFlag('namespace') === 'shop' ? 'orders\t8080:http,9090:metrics,\npayments\t80:,' : '');
+} else if (args[0] === 'port-forward' && args[1] === 'service/orders') {
+  const server = net.createServer(socket => {
+    const upstream = net.connect(ECHO_SERVER_PORT, 'localhost');
+    socket.pipe(upstream).pipe(socket);
+    socket.on('error', () => upstream.destroy());
+    upstream.on('error', () => socket.destroy());
+  });
+  server.listen(0, '127.0.0.1', () => {
+    console.log(`Forwarding from 127.0.0.1:${server.address().port} -> ${args[2].slice(1)}`);
+  });
+} else {
+  console.error(`Error from server (NotFound): ${args.join(' ')}`);
+  process.exit(1);
+}

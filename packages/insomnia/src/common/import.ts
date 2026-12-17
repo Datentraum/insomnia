@@ -118,7 +118,7 @@ export interface ScanResult {
   errors: string[];
 }
 
-// Whether a workspace parsed from an import file carries a collection-level description, headers, scripts or authentication.
+// Whether a workspace parsed from an import file carries a collection-level description, headers, scripts, authentication or port forward.
 export function hasCollectionLevelProperties(workspace: Workspace) {
   return (
     ['collection', 'design'].includes(workspace.scope) &&
@@ -127,6 +127,7 @@ export function hasCollectionLevelProperties(workspace: Workspace) {
       workspace.preRequestScript ||
       workspace.afterResponseScript ||
       Object.keys(workspace.authentication ?? {}).length ||
+      Object.keys(workspace.portForward ?? {}).length ||
       !!workspace.description
     )
   );
@@ -151,6 +152,7 @@ export function getCollectionPropertiesToApply(
     'preRequestScript',
     'afterResponseScript',
     'authentication',
+    'portForward',
   ];
   const result: Record<string, any> = {};
   for (const key of COLLECTION_PROPERTY_KEYS) {
@@ -623,6 +625,7 @@ export const importResourcesToNewWorkspace = async ({
           preRequestScript: workspaceToImport.preRequestScript,
           afterResponseScript: workspaceToImport.afterResponseScript,
           authentication: workspaceToImport.authentication,
+          portForward: workspaceToImport.portForward,
           description: workspaceToImport.description || '',
         }
       : {};

@@ -21,6 +21,7 @@ import { useRequestPatcher, useSettingsPatcher } from '../../hooks/use-request';
 import { useGitVCSVersion } from '../../hooks/use-vcs-version';
 import { AuthWrapper } from '../editors/auth/auth-wrapper';
 import { BodyEditor } from '../editors/body/body-editor';
+import { isPortForwardActive, PortForwardEditor } from '../editors/port-forward-editor';
 import { RequestHeadersEditor } from '../editors/request-headers-editor';
 import { countHeaders } from '../editors/request-headers-pairs';
 import { RequestParametersEditor } from '../editors/request-parameters-editor';
@@ -154,6 +155,17 @@ export const RequestPane: FC<Props> = ({ environmentId, settings, onPaste }) => 
             <span>Auth</span>
 
             {!isNoneOrInherited && (
+              <span className="flex h-6 min-w-6 items-center justify-center rounded-lg border border-solid border-(--hl) p-1 text-xs">
+                <span className="h-2 w-2 rounded-full bg-green-500" />
+              </span>
+            )}
+          </Tab>
+          <Tab
+            className="flex h-full shrink-0 cursor-pointer items-center justify-between gap-2 px-3 py-1 text-(--hl) outline-hidden transition-colors duration-300 select-none hover:bg-(--hl-sm) hover:text-(--color-font) focus:bg-(--hl-sm) aria-selected:bg-(--hl-xs) aria-selected:text-(--color-font) aria-selected:hover:bg-(--hl-sm) aria-selected:focus:bg-(--hl-sm) data-focus-visible:ring-2 data-focus-visible:ring-(--hl-md) data-focus-visible:ring-inset"
+            id="port-forward"
+          >
+            <span className="whitespace-nowrap">Port Forward</span>
+            {isPortForwardActive(activeRequest.portForward) && (
               <span className="flex h-6 min-w-6 items-center justify-center rounded-lg border border-solid border-(--hl) p-1 text-xs">
                 <span className="h-2 w-2 rounded-full bg-green-500" />
               </span>
@@ -317,6 +329,14 @@ export const RequestPane: FC<Props> = ({ environmentId, settings, onPaste }) => 
         <TabPanel className="flex w-full flex-1 flex-col overflow-hidden" id="auth">
           <ErrorBoundary key={uniqueKey} errorClassName="font-error pad text-center">
             <AuthWrapper authentication={activeRequest.authentication} />
+          </ErrorBoundary>
+        </TabPanel>
+        <TabPanel className="flex w-full flex-1 flex-col overflow-hidden" id="port-forward">
+          <ErrorBoundary key={activeRequest._id} errorClassName="font-error pad text-center">
+            <PortForwardEditor
+              portForward={activeRequest.portForward}
+              onChange={portForward => patchRequest(activeRequest._id, { portForward })}
+            />
           </ErrorBoundary>
         </TabPanel>
         <TabPanel className="relative flex w-full flex-1 flex-col overflow-hidden" id="headers">
